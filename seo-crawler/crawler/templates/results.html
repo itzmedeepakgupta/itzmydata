@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SEO Crawl Results</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; background:#0f1115; color:#e8e8e8; margin:0; padding:24px; }
+  h1 { font-size:20px; }
+  .muted { color:#9aa0aa; font-size:13px; }
+  .summary { display:flex; gap:16px; margin:20px 0; }
+  .stat { background:#1a1d24; padding:14px 20px; border-radius:10px; flex:1; text-align:center; }
+  .stat .num { font-size:24px; font-weight:700; }
+  .critical .num { color:#ff5c5c; }
+  .warning .num { color:#ffc94d; }
+  .info .num { color:#4fa8ff; }
+  .export-bar { margin:16px 0 24px; display:flex; gap:10px; flex-wrap:wrap; }
+  .export-bar a { background:#1a1d24; border:1px solid #333; color:#e8e8e8; padding:8px 14px; border-radius:8px; text-decoration:none; font-size:13px; }
+  .export-bar a:hover { border-color:#4f7cff; }
+  table { width:100%; border-collapse:collapse; margin-top:10px; }
+  th, td { text-align:left; padding:10px 12px; border-bottom:1px solid #23262e; font-size:13px; vertical-align:top; }
+  th { color:#9aa0aa; font-weight:600; }
+  tr:hover { background:#161920; }
+  .badge { display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px; font-weight:600; }
+  .b-critical { background:#3a1418; color:#ff8080; }
+  .b-warning { background:#3a2f10; color:#ffcf6b; }
+  .b-info { background:#12283a; color:#79c0ff; }
+  .issue-list { margin:0; padding-left:16px; }
+  #progress { margin-bottom:20px; }
+  .bar-bg { background:#23262e; border-radius:6px; height:10px; overflow:hidden; }
+  .bar-fg { background:#4f7cff; height:10px; width:0%; transition: width .3s; }
+</style>
+</head>
+<body>
+  <h1>SEO Crawl Results</h1>
+  <div class="muted">Site: {{ url }}</div>
+
+  <div id="progress">
+    <div class="muted" id="progress-text">Starting crawl…</div>
+    <div class="bar-bg"><div class="bar-fg" id="bar"></div></div>
+  </div>
+
+  <div id="content" style="display:none;">
+    <div class="summary">
+      <div class="stat critical"><div class="num" id="s-critical">0</div>Critical</div>
+      <div class="stat warning"><div class="num" id="s-warning">0</div>Warnings</div>
+      <div class="stat info"><div class="num" id="s-info">0</div>Info</div>
+      <div class="stat"><div class="num" id="s-pages">0</div>Pages Crawled</div>
+    </div>
+
+    <div class="export-bar">
+      <a href="/export/{{ job_id }}">⬇ Export all issues (CSV)</a>
+      <a href="/export/{{ job_id }}?category=on-page">⬇ On-page only</a>
+      <a href="/export/{{ job_id }}?category=technical">⬇ Technical only</a>
+      <a href="/export/{{ job_id }}?severity=critical">⬇ Critical only</a>
+    </div>
+
+    <table>
+      <thead>
+        <tr><th>Page</th><th>Status</th><th>Mode</th><th>Issues</th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+
+<script>
+const jobId = "{{ job_id }}";
+
+async function poll() {
+  const r = await fetch(`/status/${jobId}`);
+  const data = await r.json();
+  if (data.status === "running") {
+    const p = data.progress || {};
+    document.getElementById("progress-text").innerText = `Crawling… ${p.done || 0}/${p.total || "?"} — ${p.current_url || ""}`;
+    const pct = p.total ? Math.min(100, (p.done / p.total) * 100) : 0;
+    document.getElementById("bar").style.width = pct + "%";
+    setTimeout(poll, 1000);
+  } else if (data.status === "done") {
+    document.getElementById("progress-text").innerText = "Crawl complete ✅";
+    document.getElementById("bar").style.width = "100%";
+    loadResults();
+  } else {
+    document.getElementById("progress-text").innerText = "Error during crawl.";
+  }
+}
+
+async function loadResults() {
+  const r = await fetch(`/results-data/${jobId}`);
+  const data = await r.json();
+  if (data.status !== "done") return;
+
+  document.getElementById("content").style.display = "block";
+  document.getElementById("s-critical").innerText = data.summary.critical;
+  document.getElementById("s-warning").innerText = data.summary.warning;
+  document.getElementById("s-info").innerText = data.summary.info;
+  document.getElementById("s-pages").innerText = data.summary.total_pages;
+
+  const rows = document.getElementById("rows");
+  rows.innerHTML = "";
+  data.pages.forEach(p => {
+    const tr = document.createElement("tr");
+    const issuesHtml = p.issues.map(i =>
+      `<span class="badge b-${i.severity}">${i.severity}</span> ${i.message}`
+    ).join("<br>");
+    tr.innerHTML = `
+      <td><a href="${p.url}" target="_blank" style="color:#79c0ff;">${p.url}</a><br><span class="muted">${p.title || ""}</span></td>
+      <td>${p.status_code}</td>
+      <td>${p.render_mode}</td>
+      <td>${issuesHtml || '<span class="muted">No issues found</span>'}</td>
+    `;
+    rows.appendChild(tr);
+  });
+}
+
+poll();
+</script>
+</body>
+</html>

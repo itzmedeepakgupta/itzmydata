@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SEO Crawler</title>
+<style>
+  body { font-family: -apple-system, Segoe UI, Roboto, sans-serif; background:#0f1115; color:#e8e8e8; display:flex; align-items:center; justify-content:center; height:100vh; margin:0; }
+  .card { background:#1a1d24; padding:40px; border-radius:12px; width:420px; box-shadow:0 10px 30px rgba(0,0,0,.4); }
+  h1 { font-size:22px; margin-bottom:6px; }
+  p.sub { color:#9aa0aa; font-size:14px; margin-top:0; margin-bottom:24px; }
+  input[type=text], input[type=number] { width:100%; padding:12px; border-radius:8px; border:1px solid #333; background:#0f1115; color:#fff; margin-bottom:16px; box-sizing:border-box; }
+  label { font-size:13px; color:#9aa0aa; }
+  button { width:100%; padding:12px; border:none; border-radius:8px; background:#4f7cff; color:#fff; font-size:15px; cursor:pointer; }
+  button:hover { background:#3d68e0; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>🔍 SEO Crawler</h1>
+    <p class="sub">Enter a website URL. We'll crawl it and report on-page + technical SEO issues, page by page.</p>
+    <form action="/start-crawl" method="post">
+      <label>Website URL</label>
+      <input type="text" name="url" placeholder="https://example.com" required>
+      <label>Max pages to crawl</label>
+      <input type="number" name="max_pages" value="200" min="1" max="2000">
+      <button type="submit">Start Crawl</button>
+    </form>
+  </div>
+</body>
+</html>
